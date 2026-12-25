@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Check, Copy, Mail, MapPin, Send } from 'lucide-react'
 import { Github, Linkedin } from '../components/BrandIcons'
@@ -6,6 +6,10 @@ import { profile, services } from '../data/profile'
 import PageHeader from '../components/PageHeader'
 import Magnetic from '../components/Magnetic'
 import { spotlightMove } from '../hooks/useSpotlight'
+import { canRender3D, useStage } from '../hooks/useStage'
+import Guard from '../components/Guard'
+
+const LetterScene = lazy(() => import('../three/LetterScene'))
 
 const topics = [...services.map((s) => s.title), 'Full-time role', 'Something else']
 
@@ -26,7 +30,33 @@ function Field({ label, as = 'input', ...rest }) {
   )
 }
 
+// The letter that fills in as you type. ctl is shared with LetterScene.
+function LetterStage({ ctl, stage }) {
+  const { mount, active } = useStage(stage)
+  useEffect(() => {
+    const c = ctl.current
+    const move = (e) => {
+      if (e.pointerType !== 'mouse') return
+      c.nx = (e.clientX / innerWidth) * 2 - 1
+      c.ny = (e.clientY / innerHeight) * 2 - 1
+    }
+    window.addEventListener('pointermove', move, { passive: true })
+    return () => window.removeEventListener('pointermove', move)
+  }, [ctl])
+  return (
+    <div ref={stage} aria-hidden className="relative h-[460px] overflow-hidden rounded-3xl border border-[var(--line)] bg-[var(--bg-2)] md:h-[520px]">
+      {mount && <Suspense fallback={null}><LetterScene ctl={ctl} active={active} /></Suspense>}
+    </div>
+  )
+}
+
 export default function Contact() {
+  const [ok] = useState(canRender3D)
+  const stage = useRef(null)
+  const ctl = useRef({ text: '', name: '', dirty: true, send: false, nx: 0, ny: 0, done: null })
+  const [status, setStatus] = useState('')
+  const timer = useRef(0)
+  useEffect(() => () => clearTimeout(timer.current), [])
   const [picked, setPicked] = useState([])
   const [copied, setCopied] = useState(false)
   const [form, setForm] = useState({ name: '', email: '', message: '' })
@@ -39,10 +69,34 @@ export default function Contact() {
   // No backend: opens the visitor's mail app with everything pre-filled.
   const submit = (e) => {
     e.preventDefault()
+    if (status === 'flying') return
     const subject = `Project enquiry from ${form.name}${picked.length ? ` — ${picked.join(', ')}` : ''}`
     const body = `Hi Ratnesh,\n\n${form.message}\n\nInterested in: ${picked.join(', ') || '—'}\n\n${form.name}\n${form.email}`
-    window.location.href = `mailto:${profile.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+    const url = `mailto:${profile.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+    let opened = false
+    const open = () => {
+      if (opened) return
+      opened = true
+      clearTimeout(timer.current)
+      setStatus('open')
+      window.location.href = url
+    }
+    if (!ok || !stage.current) return open()
+    // let the letter fly first; the timer makes sure the mail app opens regardless
+    setStatus('flying')
+    const r = stage.current.getBoundingClientRect()
+    if (r.top < 0 || r.bottom > innerHeight) stage.current.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    Object.assign(ctl.current, { send: true, done: open })
+    timer.current = setTimeout(open, 4200)
   }
+  const edit = useCallback((patch) => {
+    setForm((f) => {
+      const next = { ...f, ...patch }
+      Object.assign(ctl.current, { text: next.message, name: next.name, dirty: true })
+      return next
+    })
+    setStatus((s) => (s === 'open' ? '' : s))
+  }, [])
 
   return (
     <>
@@ -70,10 +124,10 @@ export default function Contact() {
             </div>
           </div>
           <div className="grid gap-8 sm:grid-cols-2">
-            <Field label="Your name" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-            <Field label="Email" type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+            <Field label="Your name" required value={form.name} onChange={(e) => edit({ name: e.target.value })} />
+            <Field label="Email" type="email" required value={form.email} onChange={(e) => edit({ email: e.target.value })} />
           </div>
-          <Field as="textarea" rows={5} label="Tell me about your project" required value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} />
+          <Field as="textarea" rows={5} label="Tell me about your project" required value={form.message} onChange={(e) => edit({ message: e.target.value })} />
           <Magnetic strength={0.2}>
             <button type="submit" className="group relative inline-flex items-center gap-3 overflow-hidden rounded-full bg-[var(--ink)] px-8 py-4 font-semibold text-[var(--bg)]">
               <span className="absolute inset-0 translate-y-full rounded-full bg-accent transition-transform duration-500 ease-[cubic-bezier(.7,0,.2,1)] group-hover:translate-y-0" />
@@ -81,9 +135,14 @@ export default function Contact() {
               <Send size={16} className="relative transition-transform duration-500 group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:text-white" />
             </button>
           </Magnetic>
+          <p role="status" className="min-h-10 max-w-md text-sm text-[var(--muted)]">
+            {status === 'flying' && 'Opening your mail app…'}
+            {status === 'open' && <>Your message is ready in your mail app. Press send there. Nothing opened? Write to <a className="u-link text-[var(--ink)]" href={`mailto:${profile.email}`}>{profile.email}</a>.</>}
+          </p>
         </form>
 
         <aside className="space-y-4">
+          {ok && <Guard><LetterStage ctl={ctl} stage={stage} /></Guard>}
           <div onMouseMove={spotlightMove} className="spot rounded-3xl p-7">
             <Mail className="text-accent" />
             <p className="mt-5 text-sm text-[var(--muted)]">Email</p>

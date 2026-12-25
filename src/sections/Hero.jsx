@@ -47,7 +47,8 @@ export default function Hero({ play = true }) {
       // big name drifts apart on scroll
       gsap.to('.h-first', { xPercent: -8, ease: 'none', scrollTrigger: { trigger: ref.current, start: 'top top', end: 'bottom top', scrub: true } })
       gsap.to('.h-last', { xPercent: 10, ease: 'none', scrollTrigger: { trigger: ref.current, start: 'top top', end: 'bottom top', scrub: true } })
-      gsap.to('.h-content', { opacity: 0.2, y: -60, ease: 'none', scrollTrigger: { trigger: ref.current, start: 'center center', end: 'bottom top', scrub: true } })
+      // only the text fades: fading the 3D stage too means blending the whole canvas
+      gsap.to('.h-text', { opacity: 0.2, y: -60, ease: 'none', scrollTrigger: { trigger: ref.current, start: 'center center', end: 'bottom top', scrub: true } })
     }, ref)
 
     const gx = gsap.quickTo(glow.current, 'x', { duration: 1.2, ease: 'power3' })
@@ -73,15 +74,15 @@ export default function Hero({ play = true }) {
       <div ref={glow} className="pointer-events-none fixed left-0 top-0 hidden h-[600px] w-[600px] rounded-full opacity-40 [background:radial-gradient(circle,var(--accent-soft),transparent_60%)] [@media(pointer:fine)]:block" />
 
       <div className="h-content container-x relative grid items-center gap-6 lg:grid-cols-[1.15fr_1fr] lg:gap-4">
-        <div className="relative z-10 order-2 min-w-0 lg:order-1">
+        <div className="h-text relative z-10 order-2 min-w-0 will-change-transform lg:order-1">
           <div className="h-badge glass inline-flex items-center gap-2.5 rounded-full py-1.5 pl-2 pr-4 text-xs font-medium">
             <span className="grid h-5 w-5 place-items-center rounded-full bg-emerald-500/15"><span className="pulse-dot" /></span>
             {profile.available}
           </div>
 
           <h1 className="mt-6 font-extrabold leading-[0.86] tracking-[-0.05em]" aria-label={profile.name}>
-            <span className="h-first block text-[17vw] sm:text-[14vw] lg:text-[8.6vw] xl:text-[132px]">{chars('Ratnesh')}</span>
-            <span className="h-last block text-[17vw] sm:text-[14vw] lg:text-[8.6vw] xl:text-[132px]">
+            <span className="h-first block will-change-transform text-[17vw] sm:text-[14vw] lg:text-[8.6vw] xl:text-[132px]">{chars('Ratnesh')}</span>
+            <span className="h-last block will-change-transform text-[17vw] sm:text-[14vw] lg:text-[8.6vw] xl:text-[132px]">
               {chars('Ranve', 'serif font-normal italic text-accent tracking-[-0.02em]')}
               <span className="h-char ml-1 inline-block h-[0.14em] w-[0.14em] rounded-full bg-accent-2 align-baseline" />
             </span>

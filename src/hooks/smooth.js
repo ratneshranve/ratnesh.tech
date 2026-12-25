@@ -23,3 +23,11 @@ export function scrollToTop(immediate = true) {
   if (lenis) lenis.scrollTo(0, { immediate, force: true })
   else window.scrollTo(0, 0)
 }
+
+// Resolves once the page has stopped moving. Stops waiting when `hurry()` is true.
+let moved = 0
+if (typeof window !== 'undefined') window.addEventListener('scroll', () => { moved = performance.now() }, { passive: true })
+export const calm = (hurry) => new Promise((resolve) => {
+  const check = () => (hurry() || performance.now() - moved > 140 ? resolve() : setTimeout(check, 50))
+  check()
+})

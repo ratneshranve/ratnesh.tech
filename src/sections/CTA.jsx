@@ -35,7 +35,7 @@ export default function CTA() {
           <Link
             to="/contact"
             data-cursor="Go"
-            className="cta-orb group relative grid h-44 w-44 place-items-center rounded-full bg-accent text-white shadow-[0_20px_80px_var(--glow)] md:h-56 md:w-56"
+            className="cta-orb group relative grid h-44 w-44 place-items-center rounded-full bg-accent text-white md:h-56 md:w-56"
           >
             <span className="absolute inset-0 scale-0 rounded-full bg-[var(--ink)] transition-transform duration-700 ease-[cubic-bezier(.7,0,.2,1)] group-hover:scale-100" />
             <span className="relative text-lg font-bold transition-colors duration-500 group-hover:text-[var(--bg)]">Get in touch</span>

@@ -17,9 +17,26 @@ export default function Experience() {
         gsap.from(el, { x: 60, opacity: 0, duration: 1, ease: 'expo.out', scrollTrigger: { trigger: el, start: 'top 80%' } })
         igniteNode(el)
       })
-      gsap.from('.tl-group', { y: 40, opacity: 0, duration: 0.9, ease: 'expo.out', stagger: 0.1, scrollTrigger: { trigger: '.tl-groups', start: 'top 80%' } })
     }, ref)
-    return () => ctx.revert()
+    // the four areas start as a stack of glass sheets lying in space, and lift
+    // apart into place as you scroll
+    const mm = gsap.matchMedia(ref)
+    const trigger = { trigger: '.tl-groups', scrub: 0.5, invalidateOnRefresh: true }
+    mm.add('(min-width: 768px) and (prefers-reduced-motion: no-preference)', () => {
+      const wrap = ref.current.querySelector('.tl-groups')
+      const toCentre = (axis) => (i, el) => axis === 'x'
+        ? wrap.offsetWidth / 2 - (el.offsetLeft + el.offsetWidth / 2)
+        : wrap.offsetHeight / 2 - (el.offsetTop + el.offsetHeight / 2)
+      gsap.fromTo('.tl-group',
+        { x: toCentre('x'), y: toCentre('y'), z: (i) => 150 - i * 90, rotateX: 58, rotateZ: -36, scale: 0.92 },
+        { x: 0, y: 0, z: 0, rotateX: 0, rotateZ: 0, scale: 1, ease: 'power2.inOut', stagger: 0.12, scrollTrigger: { ...trigger, start: 'top 92%', end: 'top 38%' } })
+    })
+    mm.add('(max-width: 767px) and (prefers-reduced-motion: no-preference)', () => {
+      gsap.utils.toArray('.tl-group').forEach((el) => {
+        gsap.fromTo(el, { rotateX: -70, transformOrigin: '50% 0%' }, { rotateX: 0, ease: 'power1.out', scrollTrigger: { trigger: el, start: 'top 98%', end: 'top 62%', scrub: 0.4 } })
+      })
+    })
+    return () => { mm.revert(); ctx.revert() }
   }, [])
 
   return (
@@ -29,8 +46,8 @@ export default function Experience() {
         <SplitReveal text="Shipping *real* client software." className="mt-4 text-4xl font-bold tracking-tight md:text-6xl" />
 
         <div className="tl-wrap relative mt-16 pl-10 md:pl-16">
-          <div className="absolute bottom-0 left-[11px] top-0 w-px bg-[var(--line)] md:left-[19px]" />
-          <div className="tl-line absolute bottom-0 left-[11px] top-0 w-px origin-top bg-gradient-to-b from-accent to-accent-2 md:left-[19px]" />
+          <div className="steel-rod absolute bottom-0 left-[9px] top-0 w-[5px] rounded-full md:left-[17px]" />
+          <div className="tl-line absolute bottom-0 left-[10px] top-0 w-[3px] origin-top rounded-full bg-gradient-to-b from-accent to-accent-2 md:left-[18px]" />
 
           {experience.map((e) => (
             <div key={e.company} className="tl-item relative pb-16">
@@ -44,9 +61,9 @@ export default function Experience() {
               <p className="mt-2 text-lg"><span className="serif text-2xl italic text-accent">@ {e.company}</span> <span className="mono ml-2 text-xs text-[var(--muted)]">{e.period}</span></p>
               <p className="mt-4 max-w-2xl text-[var(--muted)]">{e.summary}</p>
 
-              <div className="tl-groups mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="tl-groups relative mt-10 grid gap-4 [perspective:1500px] sm:grid-cols-2 xl:grid-cols-4">
                 {e.groups.map((g) => (
-                  <div key={g.title} className="tl-group rounded-2xl border border-[var(--line)] bg-[var(--bg)] p-5 transition-transform duration-500 hover:-translate-y-1.5">
+                  <div key={g.title} className="tl-group sheet rounded-2xl p-6">
                     <p className="mono text-xs uppercase tracking-widest text-accent">{g.title}</p>
                     <ul className="mt-3 space-y-2 text-sm text-[var(--muted)]">
                       {g.items.map((it) => <li key={it} className="flex gap-2"><span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-[var(--ink)]" />{it}</li>)}

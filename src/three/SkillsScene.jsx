@@ -325,7 +325,7 @@ export default function SkillsScene({ blocks, api, active, over, onReady }) {
     <>
     {!warm && <StageHint />}
     <Canvas
-      shadows
+      shadows="percentage"
       frameloop={active && warm ? 'always' : 'never'}
       dpr={dpr}
       camera={{ fov: 28, near: 1, far: 80 }}

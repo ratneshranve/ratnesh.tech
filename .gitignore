@@ -7,4 +7,4 @@ dist
 my.doc
 
 .vercel
-.env*
+config.bat

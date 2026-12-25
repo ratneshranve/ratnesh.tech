@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { useStage } from '../hooks/useStage'
 import Guard from '../components/Guard'
 
 // three.js only downloads when this section approaches the viewport
@@ -19,17 +20,11 @@ export default function BuildStory() {
   const outer = useRef(null)
   const bar = useRef(null)
   const progress = useRef(0)
-  const [mount, setMount] = useState(false)
-  const [active, setActive] = useState(false)
+  const { mount, active } = useStage(outer)
   const [step, setStep] = useState(0)
 
   useEffect(() => {
     const el = outer.current
-    const near = new IntersectionObserver(([e]) => e.isIntersecting && setMount(true), { rootMargin: '150% 0px' })
-    const vis = new IntersectionObserver(([e]) => setActive(e.isIntersecting))
-    near.observe(el)
-    vis.observe(el)
-
     const st = ScrollTrigger.create({
       trigger: el,
       start: 'top top',
@@ -41,7 +36,7 @@ export default function BuildStory() {
         setStep((prev) => (prev === s ? prev : s))
       },
     })
-    return () => { near.disconnect(); vis.disconnect(); st.kill() }
+    return () => { st.kill() }
   }, [])
 
   return (

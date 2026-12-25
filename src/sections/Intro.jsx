@@ -3,6 +3,7 @@ import ScrubText from '../components/ScrubText'
 import Counter from '../components/Counter'
 import Marquee from '../components/Marquee'
 import Button from '../components/Button'
+import GrainWords from '../components/GrainWords'
 
 const tech = Object.values(skills).flat()
 
@@ -22,6 +23,8 @@ export default function Intro() {
           )}
         />
       </section>
+
+      <GrainWords />
 
       <section className="container-x py-28 md:py-40" data-buddy="Hi! I'm Ratnesh 👋 Scroll on — I'll show you around.">
         <div className="grid gap-12 lg:grid-cols-[220px_1fr]">

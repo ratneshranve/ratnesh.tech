@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useRef } from 'react'
-import { useLoader, useThree } from '@react-three/fiber'
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Canvas, useLoader, useThree } from '@react-three/fiber'
+import { Environment, PerformanceMonitor } from '@react-three/drei'
 import * as THREE from 'three'
+import { calm } from '../hooks/smooth'
 
 // Shared start-up for every 3D scene. All slow work happens before a scene is
 // first drawn and off the main thread where possible, so scrolling never stalls.
@@ -36,9 +38,11 @@ export function Warmup({ active, onReady }) {
   live.current = active
   useEffect(() => {
     let off = false
-    const pause = (ms) => wait(live.current ? 0 : ms) // no need to be gentle once it's on screen
+    // between steps, wait for a still page; no need to be gentle once it's on screen
+    const pause = async (ms) => { await wait(live.current ? 0 : ms); await calm(() => live.current || off) }
     gl.debug.checkShaderErrors = import.meta.env.DEV // the check forces a synchronous wait
     const run = async () => {
+      await pause(0)
       if (off) return
       const pmrem = new THREE.PMREMGenerator(gl)
       pmrem.compileEquirectangularShader()
@@ -91,5 +95,31 @@ export function StageHint() {
     <div className="pointer-events-none absolute inset-0 grid place-items-center">
       <span className="mono animate-pulse text-[11px] uppercase tracking-widest text-[var(--muted)]">Setting the stage</span>
     </div>
+  )
+}
+
+// Canvas with the shared start-up, studio lighting and resolution control.
+export function Stage({ active, camera, env = 0.9, onReady, children }) {
+  const [dpr, setDpr] = useState(() => Math.min(window.devicePixelRatio || 1, 1.6))
+  const [warm, setWarm] = useState(false)
+  const done = useCallback(() => { setWarm(true); onReady?.() }, [onReady])
+  return (
+    <>
+      {!warm && <StageHint />}
+      <Canvas
+        frameloop={active && warm ? 'always' : 'never'}
+        dpr={dpr}
+        camera={camera}
+        gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
+        style={{ touchAction: 'pan-y', opacity: warm ? 1 : 0, transition: 'opacity .5s' }}
+      >
+        <PerformanceMonitor onDecline={() => setDpr((v) => Math.max(0.85, v - 0.3))} />
+        <Suspense fallback={null}>
+          {env > 0 && <Environment files="/hdri/studio.hdr" environmentIntensity={env} />}
+          {children}
+          <Warmup active={active} onReady={done} />
+        </Suspense>
+      </Canvas>
+    </>
   )
 }

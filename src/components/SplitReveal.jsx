@@ -27,10 +27,11 @@ export default function SplitReveal({ text, as: Tag = 'h2', className = '', dela
   return (
     <Tag ref={ref} className={className} aria-label={text.replaceAll('*', '')}>
       {text.split(' ').map((w, i) => {
-        const em = w.startsWith('*') && w.endsWith('*')
+        const [, em, end] = w.match(/^\*(.+)\*(\W*)$/) || []
         return (
           <span key={i} aria-hidden className="-mx-[0.1em] inline-block overflow-hidden px-[0.1em] pb-[0.14em] align-bottom">
-            <span className={`word ${em ? 'serif italic text-accent' : ''}`}>{em ? w.slice(1, -1) : w}</span>
+            <span className={`word ${em ? 'serif italic text-accent' : ''}`}>{em || w}</span>
+            {end && <span className="word">{end}</span>}
             {' '}
           </span>
         )

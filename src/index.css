@@ -179,6 +179,19 @@ body {
 .spot:hover::before,
 .spot:hover::after { opacity: 1; }
 
+/* Sheet of glass: lit top-left edge, thick lower edge */
+.sheet {
+  background: linear-gradient(140deg, color-mix(in srgb, #fff 22%, transparent), transparent 34%), color-mix(in srgb, var(--surface) 84%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
+  box-shadow: inset 1px 1px 0 color-mix(in srgb, #fff 45%, transparent), 2px 3px 0 color-mix(in srgb, var(--ink) 13%, transparent);
+  will-change: transform;
+}
+:root[data-theme='dark'] .sheet { background: linear-gradient(140deg, rgba(255, 255, 255, 0.12), transparent 34%), color-mix(in srgb, var(--surface) 86%, transparent); box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.16), 2px 3px 0 rgba(255, 255, 255, 0.07); }
+.steel-rod { background: linear-gradient(90deg, #6d6f76, #e6e7ea 40%, #8b8d94 70%, #55575d); }
+
+/* Page-change louvres */
+.slat { background: linear-gradient(90deg, #07070a, #24242c 30%, #15151b 62%, #08080b); box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.1); backface-visibility: hidden; }
+
 /* Grid background */
 .grid-bg {
   background-image:
@@ -193,7 +206,7 @@ body {
 .word { display: inline-block; will-change: transform; }
 
 /* Marquee */
-.marquee { display: flex; overflow: hidden; user-select: none; }
+.marquee { will-change: transform; display: flex; overflow: hidden; user-select: none; }
 .marquee__track {
   display: flex;
   flex-shrink: 0;
